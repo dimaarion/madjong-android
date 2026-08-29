@@ -1,16 +1,10 @@
 import {
-    Defs, Ellipse, FeBlend,
-    FeColorMatrix, FeComposite,
-    FeFlood,
-    FeGaussianBlur, FeMorphology,
-    FeOffset,
-    Filter,
+    Ellipse,
     G, Image,
-    LinearGradient, Mask,
     Rect,
-    Stop,
     Text
 } from "react-native-svg";
+import {StyleSheet} from 'react-native';
 import Dzy from "@/components/stones/Dzy";
 import Dzan from "@/components/stones/Dzan";
 import Di from "@/components/stones/Di";
@@ -47,14 +41,26 @@ import Plum from "@/components/stones/Plum";
 import {useStore} from "@/scripts/store";
 import {useEffect, useRef, useState} from "react";
 import {
+    gameEffectPlay,
     generateOrganicPyramid,
     getLevelDifficultyConfig,
     getTileNeighbors,
     isTileOpen, splitArray,
-    TILE_TYPES
+    TILE_TYPES, useGameEffectAudio
 } from "@/scripts/action";
 import {useSpring,animated} from "@react-spring/native";
-import {Arrow, Btn, Hammer, HammerBtn, MahjongBonusIcon, SvgIcon} from "@/components/Objects";
+import Victory, {
+    Arrow,
+    Btn,
+    Hammer,
+    HammerBtn,
+    MahjongBonusIcon,
+    RestartBtn,
+    SettingsBtn,
+    SettingsPage,
+    SvgIcon
+} from "@/components/Objects";
+import {boardCrash, boardMove, btn, chpok, knocking, restart} from "@/scripts/audio";
 
 const TileSvg = ({ typeId }) => {
     switch (typeId) {
@@ -101,10 +107,9 @@ export default function Game(){
     const boardTiles = useStore((state) => state.boardTiles);
     const settingsOpen = useStore((state) => state.settingsOpen);
     const currentLevel = useStore((state) => state.currentLevel);
-    const setCurrentLevel = useStore((state) => state.setCurrentLevel);
     const [hand, setHand] = useState([]);
     const [selectedHandId, setSelectedHandId] = useState(null);
-    const [score, setScore] = useState(0);
+    const score = useStore((state) => state.score);
     const [combo, setCombo] = useState(1);
     const [lastMatchTime, setLastMatchTime] = useState(0);
     const [handId, setHandId] = useState(null);
@@ -113,14 +118,20 @@ export default function Game(){
     const [countDirect, setCountDirect] = useState(3);
     const [countCrash, setCountCrash] = useState(1);
     const stepLength = 1;
-    const effect = useStore((state) => state.effect);
-    const setPause = useStore((state) => state.setPause);
+
     const start = useStore((state) => state.start);
-    const pause = useStore((state) => state.pause);
-    const setStart = useStore((state) => state.setStart);
+
     // Рефы для контроля асинхронных операций
     const globalTileIdCounter = useRef(0);
     const activeTimeouts = useRef([]);
+
+    const knockingEffect = useGameEffectAudio(knocking)
+    const chpokEffect = useGameEffectAudio(chpok)
+    const boardMoveEffect = useGameEffectAudio(boardMove)
+    const boardCrashEffect = useGameEffectAudio(boardCrash)
+    const btnEffect = useGameEffectAudio(btn)
+    const restartEffect = useGameEffectAudio(restart)
+
 
     useEffect(() => {
         return () => {
@@ -158,13 +169,13 @@ export default function Game(){
         setHand(offBoardPool);
         setSelectedHandId(null);
         setHandId(null);
-        setScore(0);
         setCombo(1);
         setLastMatchTime(Date.now());
         setCountDirect(config.shiftsLimit);
         setCountCrash(config.hammersLimit);
         setCrash(false);
         setDirect(false);
+        gameEffectPlay(restartEffect)
 
     };
 
@@ -180,7 +191,7 @@ export default function Game(){
         if (crash && isTileOpen(boardTile, boardTiles) && selectedHandId === null && countCrash > 0) {
             setHandId(boardTile.id);
             setCountCrash(prev => prev - 1);
-
+            gameEffectPlay(boardCrashEffect)
             setCrash(false)
 
             const timeOut = setTimeout(() => {
@@ -196,7 +207,7 @@ export default function Game(){
             return;
         }
         if(!isTileOpen(boardTile, boardTiles)){
-
+            gameEffectPlay(chpokEffect)
         }
         // === ЛОГИКА ОБЫЧНОГО КЛИКА (МАТЧ С РУКОЙ) ===
         if (!isTileOpen(boardTile, boardTiles) || selectedHandId === null) return;
@@ -213,18 +224,16 @@ export default function Game(){
             const pointsGained = basePoints * newCombo;
 
             setHandId(boardTile.id);
-
+            gameEffectPlay(knockingEffect)
             const timeOut = setTimeout(() => {
                 const currentTiles = useStore.getState().boardTiles;
                 // Защита: Если за время анимации игру перезапустили — выходим
                 if (!currentTiles.some(t => t.id === boardTile.id)) return;
-
                 const newBoard = currentTiles.filter(t => t.id !== boardTile.id);
                 useStore.getState().setBoardTiles(newBoard);
-
                 setHand(prevHand => prevHand.filter(t => t.id !== handTile.id));
                 setSelectedHandId(null);
-                setScore(prev => prev + pointsGained);
+                useStore.getState().setScoreCount(pointsGained)
                 setCombo(newCombo);
                 setLastMatchTime(currentTime);
             }, 500);
@@ -233,6 +242,7 @@ export default function Game(){
         } else {
             setSelectedHandId(null);
             setCombo(1);
+            gameEffectPlay(chpokEffect)
         }
     };
 
@@ -241,6 +251,7 @@ export default function Game(){
         setCombo(1);
         setCrash(!crash);
         setDirect(false);
+        gameEffectPlay(btnEffect)
 
     };
 
@@ -249,6 +260,7 @@ export default function Game(){
         setCrash(false);
         setSelectedHandId(null);
         setCombo(1);
+        gameEffectPlay(btnEffect)
 
     };
 
@@ -266,12 +278,14 @@ export default function Game(){
 
     if(!start){
         return <G>
-            <Rect width={"100%"} height={"100%"} fill={"#008047"}/>
+            <Rect width={1080} height={1920} fill={"#008047"}/>
             <G transform={'translate(80 500)'}>
                 <SvgIcon/>
                 <G onPressIn={()=>{
                     startGame()
                     useStore.getState().setStart(true)
+                    useStore.getState().setPause(false)
+
                 }} transform={'translate(265 370)'}>
                     <Btn/>
                 </G>
@@ -280,46 +294,9 @@ export default function Game(){
         </G>
     }else {
         return <G>
-<Defs>
-    <LinearGradient id="gradient_title" gradientUnits="userSpaceOnUse" x1="65" y1="0" x2="65" y2="34">
-        <Stop offset="0" stopColor="#FACEAF" />
-        <Stop offset="1" stopColor="#B86227" />
-    </LinearGradient>
-    <Filter colorInterpolationFilters="sRGB" x="-128" y="-32" width="130" height="34" id="filter_title_2">
-        <FeFlood floodOpacity="0" result="BackgroundImageFix_1" />
-        <FeColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" in="SourceAlpha" />
-        <FeOffset dx="0" dy="4" />
-        <FeGaussianBlur stdDeviation="2" />
-        <FeColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.251 0" />
-        <FeBlend mode="normal" in2="BackgroundImageFix_1" result="Shadow_title_2" />
-        <FeBlend mode="normal" in="SourceGraphic" in2="Shadow_title_2" result="Shape_title_3" />
-    </Filter>
-    <LinearGradient id={"card-gradient-1"} x1="0%" y1="0%" x2="100%" y2="100%">
-        <Stop offset="0%" stopColor="#fffff0" />
-        <Stop offset="100%" stopColor="#eaddbd" />
-    </LinearGradient>
-    {/*<Filter colorInterpolationFilters="sRGB" x="-275.703" y="-59" width="277.703" height="61" id="filter_settings_1">
-        <FeFlood floodOpacity="0" result="BackgroundImageFix_settings_1" />
-        <FeColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" in="SourceAlpha" result="HardAlpha_settings_3" />
-        <FeMorphology radius="1" operator="erode" in="SourceAlpha" />
-        <FeOffset dx="0" dy="0" />
-        <FeGaussianBlur stdDeviation="5" />
-        <FeComposite operator="arithmetic" k2="-1" k3="1" in2="HardAlpha_settings_3" />
-        <FeColorMatrix type="matrix" values="0 0 0 0 0.227 0 0 0 0 0.78 0 0 0 0 0.141 0 0 0 1 0" />
-        <FeBlend mode="normal"  result="InnerShadow" />
-    </Filter>*/}
-    <Filter colorInterpolationFilters="sRGB" x="-200" y="-50" width="400" height="100" id="filter_combo_1">
-        <FeFlood floodOpacity="0" result="BackgroundImageFix_combo_1" />
-        <FeBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix_combo_1" result="Shape_combo_2" />
-        <FeGaussianBlur stdDeviation="2" />
-    </Filter>
-    <Mask id={"hand_mask"}>
-        <Rect width="990" x={-10} y={0} height="210" fill="white" fillRule="nonzero" />
-    </Mask>
-</Defs>
       <Image href={require("../assets/images/bg-game-p.png")}/>
-            <Rect x={0} y={0} width={"100%"} height={150} opacity={0.9} fill={"black"}/>
-            <Rect x={0} y={150} width={"100%"} height={3}  fill={"#73583F"}/>
+            <Rect x={0} y={0} width={1080} height={150} opacity={0.9} fill={"black"}/>
+            <Rect x={0} y={150} width={1080} height={3}  fill={"#73583F"}/>
             <G>
                 <Text x={20} y={50}  fontSize={50} fill={"url(#gradient_title)"} >{"Маджонг - домино"}</Text>
                 <Text x={20} y={130} transform={`translate(0 0)`} width={"auto"} height={"auto"} fontSize={50} fill={"url(#gradient_title)"} >Ваш счет: {score}</Text>
@@ -336,59 +313,73 @@ export default function Game(){
                         const isOpen = isTileOpen(tile, boardTiles);
                         const canBeTarget = isOpen && selectedHandId !== null;
                         return <G transform={`translate(${tile.x * 150} ${tile.y * 210 - tile.z})`}  key={tile.id + "board"}>
-                            <G  style={{
-                                transition: '.5s',
-                                ...(handId === tile.id ? {opacity:0} : {opacity:1})
+                            <G style={{
+                                transition: '.5s'
                             }} onPressIn={() => handleBoardTileClick(tile)}>
+                                <Rect rx={20} x={3} y={3} width={150} height={210} fill={"#000"} opacity={0.5} />
                                 <TileSvg typeId={tile.typeId} />
 
                                 {direct && !getTileNeighbors(tile, boardTiles).bottom && isOpen && selectedHandId === null && countDirect > 0 && <G  transform={`translate(20 55)`}>
-                                    <Arrow/>
-                                    <Rect onPressIn={(e) => {
-                                        e.stopPropagation();
-                                        if (direct && !getTileNeighbors(tile, boardTiles).bottom && isOpen && selectedHandId === null && countDirect > 0) {
-                                            setCountDirect(prev => prev - 1);
-                                            const d = boardTiles.map(el => el.id === tile.id ? { ...el, y: el.y + stepLength } : el);
-                                            useStore.getState().setBoardTiles(d);
+                                   <G onPressIn={(e) => {
+                                       e.stopPropagation();
+                                       if (direct && !getTileNeighbors(tile, boardTiles).bottom && isOpen && selectedHandId === null && countDirect > 0) {
+                                           setCountDirect(prev => prev - 1);
+                                           const d = boardTiles.map(el => el.id === tile.id ? { ...el, y: el.y + stepLength } : el);
+                                           useStore.getState().setBoardTiles(d);
+                                           gameEffectPlay(boardMoveEffect)
+                                       }
+                                   }}>
+                                       <Arrow x={5} y={50} angle={90}/>
+                                       <Rect  opacity={0} x={-20} y={110} width={150} height={80} fill={"#000"}/>
 
-                                        }
-                                    }}  opacity={0} x={-20} y={0} width={"100%"} height={"30"}/>
+                                   </G>
+
                                 </G>}
                                 {direct && !getTileNeighbors(tile, boardTiles).right && isOpen && selectedHandId === null && countDirect > 0 && <G  transform={`rotate(-90 50 30) translate(29 15)`}>
-                                    <Arrow/>
-                                    <Rect onPressIn={(e) => {
-                                        e.stopPropagation();
-                                        if (direct && !getTileNeighbors(tile, boardTiles).right && isOpen && selectedHandId === null && countDirect > 0) {
-                                            setCountDirect(prev => prev - 1);
-                                            const d = boardTiles.map(el => el.id === tile.id ? { ...el, x: el.x + stepLength } : el);
-                                            useStore.getState().setBoardTiles(d);
+                                   <G onPressIn={(e) => {
+                                       e.stopPropagation();
+                                       if (direct && !getTileNeighbors(tile, boardTiles).right && isOpen && selectedHandId === null && countDirect > 0) {
+                                           setCountDirect(prev => prev - 1);
+                                           const d = boardTiles.map(el => el.id === tile.id ? { ...el, x: el.x + stepLength } : el);
+                                           useStore.getState().setBoardTiles(d);
+                                           gameEffectPlay(boardMoveEffect)
 
-                                        }
-                                    }} opacity={0} x={-15} y={0} width={"55"} height={"30"} />
+                                       }
+                                   }}>
+                                       <Arrow x={-100} y={20} angle={90}/>
+                                       <Rect opacity={0} x={-145} y={60} width={180} height={80} fill={"#000"} />
+                                   </G>
+
                                 </G>}
                                 {direct && !getTileNeighbors(tile, boardTiles).left && isOpen && selectedHandId === null && countDirect > 0 && <G  transform={`rotate(90 50 30) translate(50 55)`}>
-                                    <Arrow/>
-                                    <Rect onPressIn={(e) => {
-                                        e.stopPropagation();
-                                        if (direct && !getTileNeighbors(tile, boardTiles).left && isOpen && selectedHandId === null && countDirect > 0) {
-                                            setCountDirect(prev => prev - 1);
-                                            const d = boardTiles.map(el => el.id === tile.id ? { ...el, x: el.x - stepLength } : el);
-                                            useStore.getState().setBoardTiles(d);
+                                   <G onPressIn={(e) => {
+                                       e.stopPropagation();
+                                       if (direct && !getTileNeighbors(tile, boardTiles).left && isOpen && selectedHandId === null && countDirect > 0) {
+                                           setCountDirect(prev => prev - 1);
+                                           const d = boardTiles.map(el => el.id === tile.id ? { ...el, x: el.x - stepLength } : el);
+                                           useStore.getState().setBoardTiles(d);
+                                           gameEffectPlay(boardMoveEffect)
+                                       }
+                                   }}>
+                                       <Arrow x={28} y={-65} angle={90}/>
+                                       <Rect opacity={0} x={-18} y={-20} width={180} height={80} fill={"#000"} />
+                                   </G>
 
-                                        }
-                                    }} opacity={0} x={-15} y={0} width={"55"} height={"30"} />
                                 </G>}
                                 {direct && !getTileNeighbors(tile, boardTiles).top && isOpen && selectedHandId === null && countDirect > 0 && <G  transform={`rotate(-180 50 30) translate(60 35)`}>
-                                    <Arrow/>
-                                    <Rect onPressIn={(e) => {
-                                        e.stopPropagation();
-                                        if (direct && !getTileNeighbors(tile, boardTiles).top && isOpen && selectedHandId === null && countDirect > 0) {
-                                            setCountDirect(prev => prev - 1);
-                                            const d = boardTiles.map(el => el.id === tile.id ? { ...el, y: el.y - stepLength } : el);
-                                            useStore.getState().setBoardTiles(d);
+                                   <G onPressIn={(e) => {
+                                       e.stopPropagation();
+                                       if (direct && !getTileNeighbors(tile, boardTiles).top && isOpen && selectedHandId === null && countDirect > 0) {
+                                           setCountDirect(prev => prev - 1);
+                                           const d = boardTiles.map(el => el.id === tile.id ? { ...el, y: el.y - stepLength } : el);
+                                           useStore.getState().setBoardTiles(d);
+                                           gameEffectPlay(boardMoveEffect)
+                                       }
+                                   }} >
+                                       <Arrow x={-80} y={-70} angle={90}/>
+                                       <Rect opacity={0} x={-110} y={0} width={180} height={80} fill={"#000"} />
+                                   </G>
 
-                                        }
-                                    }} opacity={0} x={-18} y={0} width={"55"} height={"30"} />
                                 </G>}
                                 {crash && isTileOpen(tile, boardTiles) && selectedHandId === null && countCrash > 0  && (<G>
                                     <G>
@@ -411,25 +402,54 @@ export default function Game(){
                         {splitArray(hand, hand.length / 8).map((el, j)=>el.map((tile, i)=> {
                             const isSelected = tile.id === selectedHandId;
                             return <G onPressIn={() => handleHandTileClick(tile.id)}
-                                      transform={`translate(${i * 160 + 5} ${160})`}
+                                      transform={`translate(${i * 162} ${160})`}
                                       key={tile.id + "hand"}>
                                 <TileSvg typeId={tile.typeId}/>
-                            </G>
+                                {isSelected?<G filter={"url(#filter_hand_active)"}>
+                                    <Rect fillRule={"evenodd"} x={0} y={0} width={145} rx={20} height={205}
+                                          strokeWidth={10} stroke={"red"} fill={"none"}/>
+                                </G>:""}
+                               </G>
                         }))}
                     </G>
 
                 </G>
                 <G transform={`translate(9 0)`}>
                     <G onPressIn={directClick}>
-                        <MahjongBonusIcon active={direct} width={200} x={0} y={280} count={countDirect} />
+                        <MahjongBonusIcon active={direct}  x={-40} y={280} count={countDirect} />
                     </G>
                     <G onPressIn={crashClick}>
-                        <HammerBtn width={200} x={280} y={280} active={crash} count={countCrash} />
+                        <HammerBtn x={225} y={280} active={crash} count={countCrash} />
+                    </G>
+                    <G onPressIn={startGame}>
+                        <RestartBtn  x={495} y={280} active={false} />
+                    </G>
+                    <G onPressIn={(e) => {
+                        e.stopPropagation();
+                        useStore.getState().setSettingsOpen(true)
+                        useStore.getState().setPause(true)
+                    }}>
+                        <SettingsBtn x={800} y={280}/>
+
                     </G>
                 </G>
             </G>
+            {boardTiles.length === 0 && start?<G transform={`scale(1.65) translate(-220 -100)`}>
+                    <Victory
+                        combo={combo}
+                        startGame={startGame}
+                       />
+                </G>:""}
+            {settingsOpen?<SettingsPage />:""}
         </G>
     }
 
 
 }
+
+const styles = StyleSheet.create({
+    handItem: {
+        filter: 'url(#filter_100)',
+    },
+
+});

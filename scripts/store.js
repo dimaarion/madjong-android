@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-
+import Database from "@/scripts/Database";
+const db = new Database()
 
 
 export const useStore = create((set) => ({
@@ -12,6 +13,9 @@ export const useStore = create((set) => ({
     effect:0,
     start:false,
     hiddenDocument:true,
+    score:0,
+    setScore:(el)=>set(()=>({score:el})),
+    setScoreCount:(el)=>set((state)=>({score:state.score + el})),
     setHiddenDocument:(el)=>set(()=>({hiddenDocument:el})),
     setStart:(el)=>set(()=>({start:el})),
     setPause:(el)=>set(()=>({pause:el})),

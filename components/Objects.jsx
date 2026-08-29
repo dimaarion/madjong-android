@@ -1,4 +1,5 @@
 import {
+    Circle,
     Defs,
     Ellipse,
     FeBlend,
@@ -7,10 +8,14 @@ import {
     FeGaussianBlur,
     FeOffset,
     Filter,
-    G,
-    Path, Rect,
+    G, Line,
+    Path, RadialGradient, Rect, Stop,
     Text
 } from "react-native-svg";
+import {useStore} from "@/scripts/store";
+import React, {useCallback, useEffect, useId, useRef, useState} from "react";
+import Database from "@/scripts/Database";
+const db = new Database()
 
 export const SvgIcon = ({color = '#AD020F', className = ''}) => {
     return (
@@ -229,42 +234,24 @@ export const Btn = ({
     );
 };
 
-export const Arrow = ()=>(
-    <G>
-        <Defs>
-            <Filter colorInterpolationFilters={"sRGB"}  x="-40.454" y="-46.856" width="42.454" height="48.856" id="filter_arrow_1">
-                <FeFlood floodOpacity="0" result="BackgroundImageFix_arrow_1" />
-                <FeBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix_arrow_1" result="Shape_arrow_2" />
-                <FeColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" in="SourceAlpha" result="HardAlpha_arrow_3" />
-                <FeOffset dx="0" dy="0" />
-                <FeGaussianBlur stdDeviation="2" />
-                <FeComposite operator="arithmetic" k2="-1" k3="1" in2="HardAlpha_arrow_3" />
-                <FeColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.251 0" />
-                <FeBlend mode="normal" in2="Shape_arrow_2" result="InnerShadow_arrow_4" />
-            </Filter>
-        </Defs>
-
-        <Path d="M11.0322 0C11.0322 0 16.083 2.29199 20.9385 2.29199C25.7939 2.29199 30.4541 0 30.4541 0L31.3213 21.9758L42.4541 18.0722C42.4541 18.0722 38.7842 26.1952 33.3154 33.8911C27.8467 41.5869 20.5791 48.8555 20.5791 48.8555C20.5791 48.8555 13.7981 42.2999 8.65332 34.7816C3.50854 27.2634 0 18.7827 0 18.7827L11.0322 21.982L11.0322 0Z" fill="#2AFF00" fillRule="evenodd" strokeWidth="3" stroke="#A5854F" strokeLinejoin="round" filter="url(#filter_arrow_1)" transform="scale(0.5)" />
+export const Arrow = ({x = 0, y= 0, angle = 0})=>(
+    <G transform={`translate(${x} ${y}) rotate(${angle} 30 50)`}>
+            <Path d="M51.3108 0C51.3108 0 65.5699 5.89333 77.7248 13.5347C89.8797 21.176 99.9304 30.5654 99.9304 30.5654C99.9304 30.5654 94.1539 36.0643 81.9989 44.2206C69.844 52.3769 51.3108 63.1906 51.3108 63.1906L56.6188 46.2555L0 40.6947C0 40.6947 2.45053 35.3075 2.45053 29.6203C2.45053 23.9332 0 17.9461 0 17.9461L56.6188 15.1657L51.3108 0Z" fill="#E80E0E" fill-rule="evenodd" stroke-width="5" stroke="#F5E90C" transform="translate(2.5 2.5)" />
     </G>
 )
 
 export const Hammer = ()=>(
-    <G transform="translate(0 0) scale(0.3)">
-        <Rect  width={20} height={100} fill={"#298f12"} transform="translate(60 40) rotate(-45 40 20)"/>
-        <Rect  width={80} height={40} fill={"#54da34"}   transform="translate(30 50) rotate(-45 40 20)"/>
+    <G transform="translate(0 -10) ">
+        <Rect  width={20} height={100} fill={"#8f1212"} stroke={"#F5E90C"} strokeWidth={3} transform="translate(60 40) rotate(-45 40 20)"/>
+        <Rect  width={80} height={40} fill={"#d81128"}   transform="translate(30 50) rotate(-45 40 20)"/>
 
     </G>
 )
 
-export const MahjongBonusIcon = ({x = 0, y = 0, width = 50, count = 2, active = false}) => (
+export const MahjongBonusIcon = ({x = 0, y = 0, count = 2, active = false}) => (
 
     <G transform={`translate(${x} ${y})`} >
-        <Defs>
-            <Filter colorInterpolationFilters="sRGB"  id="filter_active_1">
-                <FeGaussianBlur stdDeviation="15" />
-            </Filter>
-        </Defs>
-        {active?<Ellipse rx={100} fill={"#FDFFA3"} transform={`translate(148 98)`} filter={"url(#filter_active_1)"}/>:""}
+        {active?<Ellipse rx={110} ry={110} fill={"#FDFFA3"} transform={`translate(148 98)`} filter={"url(#filter_btn_active_1)"}/>:""}
 
         <G transform={`translate(250 15)`}>
             <Ellipse rx={50} ry={50} fill={"#1C1B1B"} />
@@ -283,14 +270,9 @@ export const MahjongBonusIcon = ({x = 0, y = 0, width = 50, count = 2, active = 
     </G>
 );
 
-export const HammerBtn = ({x = 0, y = 0, width = 50, count = 2, active = false})=>(
+export const HammerBtn = ({x = 0, y = 0, count = 2, active = false})=>(
     <G transform={`translate(${x} ${y})`} >
-        <Defs>
-            <Filter colorInterpolationFilters="sRGB"  id="filter_active_2">
-                <FeGaussianBlur stdDeviation="15" />
-            </Filter>
-        </Defs>
-        {active?<Ellipse rx={100} fill={"#FDFFA3"} transform={`translate(148 98)`} filter={"url(#filter_active_2)"}/>:""}
+        {active?<Ellipse rx={110} ry={110} fill={"#FDFFA3"} transform={`translate(146 98)`} filter={"url(#filter_btn_active_1)"}/>:""}
         <G transform={`translate(250 15)`}>
             <Ellipse ry={50} rx={50} fill={"#1C1B1B"} />
             <Text x={count < 10?-15:-25} y={17} fontSize={50} fill={"white"}>{count}</Text>
@@ -302,3 +284,405 @@ export const HammerBtn = ({x = 0, y = 0, width = 50, count = 2, active = false})
         </G>
     </G>
 )
+
+export const RestartBtn = ({x = 0, y = 0, active = false})=>(
+    <G transform={`translate(${x} ${y})`} >
+        <Defs>
+            <Filter colorInterpolationFilters="sRGB"  id="filter_active_2">
+                <FeGaussianBlur stdDeviation="15" />
+            </Filter>
+        </Defs>
+        {active?<Ellipse rx={100} fill={"#FDFFA3"} transform={`translate(148 98)`} filter={"url(#filter_active_2)"}/>:""}
+        <G transform="translate(50 1.5)">
+            <Path
+                d="M0 91.623C0 41.021 41.021 0 91.623 0C142.225 0 183.246 41.021 183.246 91.623C183.246 142.225 142.225 183.246 91.623 183.246C41.021 183.246 0 142.225 0 91.623Z"
+                fill="#C47F51" fillRule="evenodd" strokeWidth="10" stroke="#F6E0A1" transform="translate(5 5)"/>
+            <G transform="translate(15 15) scale(10)" fill={"#18533A"} >
+                <Path d="M11.534 7h3.932a.25.25 0 0 1 .192.41l-1.966 2.36a.25.25 0 0 1-.384 0l-1.966-2.36a.25.25 0 0 1 .192-.41m-11 2h3.932a.25.25 0 0 0 .192-.41L2.692 6.23a.25.25 0 0 0-.384 0L.342 8.59A.25.25 0 0 0 .534 9"/>
+                <Path d="M8 3c-1.552 0-2.94.707-3.857 1.818a.5.5 0 1 1-.771-.636A6.002 6.002 0 0 1 13.917 7H12.9A5 5 0 0 0 8 3M3.1 9a5.002 5.002 0 0 0 8.757 2.182.5.5 0 1 1 .771.636A6.002 6.002 0 0 1 2.083 9z"/>
+
+            </G>
+        </G>
+    </G>
+)
+
+export const SettingsBtn = ({x = 0,y= 0})=>(
+    <G transform={`translate(${x} ${y})`} >
+        <G>
+            <Path
+                d="M0 91.623C0 41.021 41.021 0 91.623 0C142.225 0 183.246 41.021 183.246 91.623C183.246 142.225 142.225 183.246 91.623 183.246C41.021 183.246 0 142.225 0 91.623Z"
+                fill="#C47F51" fillRule="evenodd" strokeWidth="10" stroke="#F6E0A1" transform="translate(5 5)"/>
+            <G transform="translate(15 15) scale(10)" fill={"#18533A"} >
+                <Path d="M9.405 1.05c-.413-1.4-2.397-1.4-2.81 0l-.1.34a1.464 1.464 0 0 1-2.105.872l-.31-.17c-1.283-.698-2.686.705-1.987 1.987l.169.311c.446.82.023 1.841-.872 2.105l-.34.1c-1.4.413-1.4 2.397 0 2.81l.34.1a1.464 1.464 0 0 1 .872 2.105l-.17.31c-.698 1.283.705 2.686 1.987 1.987l.311-.169a1.464 1.464 0 0 1 2.105.872l.1.34c.413 1.4 2.397 1.4 2.81 0l.1-.34a1.464 1.464 0 0 1 2.105-.872l.31.17c1.283.698 2.686-.705 1.987-1.987l-.169-.311a1.464 1.464 0 0 1 .872-2.105l.34-.1c1.4-.413 1.4-2.397 0-2.81l-.34-.1a1.464 1.464 0 0 1-.872-2.105l.17-.31c.698-1.283-.705-2.686-1.987-1.987l-.311.169a1.464 1.464 0 0 1-2.105-.872zM8 10.93a2.929 2.929 0 1 1 0-5.86 2.929 2.929 0 0 1 0 5.858z"/>
+            </G>
+        </G>
+    </G>
+
+
+)
+
+export default function Victory({
+                                  startGame,
+                                  combo
+                              }) {
+    const currentLevel = useStore((state) => state.currentLevel);
+    const score = useStore((state) => state.score);
+    const [value,setValue] = useState(score)
+    useEffect(() => {
+        useStore.getState().setPause(true)
+    }, []);
+
+    useEffect(() => {
+        async function loadStorage() {
+            const data = await db.init();
+            setValue(data.score)
+        }
+        loadStorage()
+
+    }, []);
+
+    useEffect(() => {
+        console.log(score)
+    }, [score]);
+
+    return<G>
+        <Rect opacity={0.9} fill={"black"} width={1080} height={1920} />
+        <G transform={`translate(230 ${200})`}>
+            <G transform={"translate(0 0)"}>
+                <SettingsBackgroundGroup />
+                <G transform={" translate(0 45)"}>
+                    <Text x={80} y={200} fill={"#e8a816"}  fontSize={40}> Общий счет: {score}</Text>
+                    <Text x={80} y={280} fill={"#e8a816"}  fontSize={40}> Счет за уровень: {score}</Text>
+                    <Text x={80} y={360} fill={"#e8a816"}  fontSize={40}> Комбо: x{combo}</Text>
+                </G>
+                <Text x={220} y={100} fontSize={50} fill={"url(#gradient_title)"} > Победа</Text>
+                <G onPressIn={()=>{
+                    useStore.getState().setCurrentLevel(currentLevel)
+                    useStore.getState().setPause(false)
+                    db.setLevel(currentLevel)
+                    startGame()
+                }} transform={"scale(0.5) translate(235 950)"}>
+                    <Btn fillColor={"#AD020F"} tx={100} fontSize={50} text={"Заново"}/>
+                </G>
+                <G onPressIn={()=>{
+                    useStore.getState().setCurrentLevel(currentLevel + 1)
+                    db.setScore(score)
+                    db.setLevel(currentLevel + 1)
+                    useStore.getState().setPause(false)
+                    startGame()
+                }} transform={"scale(0.5) translate(650 950)"}>
+                    <Btn fillColor={"#A10283"} fontSize={50} tx={30} text={"Продолжить"}/>
+                </G>
+            </G>
+        </G>
+    </G>
+
+
+
+
+}
+
+
+
+export const SettingsBackgroundGroup = ({
+                                            bgColor = "#1C120F",
+                                            accentColor = "#E3C16F",
+                                            borderColor = "#E3C170",
+                                            ...props
+                                        }) => {
+    return (
+        <G transform="translate(0.055 0.058)" {...props}>
+            {/* Основной подложка/фон */}
+            <Rect width="632" height="631" fill={bgColor} fillRule="evenodd" />
+
+            {/* Декоративные угловые квадраты */}
+            <Rect width="30" height="30" fill={accentColor} fillRule="evenodd" transform="translate(0.078 601)" />
+            <Rect width="30" height="30" fill={accentColor} fillRule="evenodd" transform="translate(602.078 601)" />
+            <Rect width="30" height="30" fill={accentColor} fillRule="evenodd" transform="translate(602.078 0)" />
+            <Rect width="30" height="30" fill={accentColor} fillRule="evenodd" transform="translate(0.078 0)" />
+
+            {/* Сложный резной контур */}
+            <Path
+                d="M0 582.698L0.666992 507.058L25.5547 507.058L25.5547 530.058L50.5547 530.058L50.5547 459.058L25.5547 459.029L25.5547 480.058L0 480.171L0 142.298L25.5547 142.235L25.5547 163.558L50.5547 164.234L50.5547 91.5582L25.5547 91.4666L25.5547 116.058L0 116.28L0 39.7617L25.5547 39.3444L25.5547 64.0582L50.5547 63.7132L50.5547 51.5582L64.5547 51.5582L64.5547 27.0582L39.0547 27.0582L39.0547 0.187378L117.055 0L117.055 25.8062L91.0547 25.8062L91.0547 51.5288L162.555 51.5288L162.555 25.4678L142.055 25.4678L142.055 0.00878906L480.055 0.0697021L480.055 24.8038L458.055 24.8038L458.055 50.8284L531.055 51.5582L531.055 25.5925L505.555 24.8038L505.555 0.0479736L582.555 0.0582275L582.555 25.4872L558.555 26.4331L558.555 51.1481L570.055 51.5582L570.055 65.4041L598.055 65.4041L598.055 40.5579L622.079 40.5579L622.079 116.862L598.055 117.133L598.055 91.065L570.055 91.4723L570.055 163.16L598.055 163.974L598.055 143.609L622.215 143.422L622.105 481.095L598.055 480.911L598.055 458.015L570.055 458.452L570.055 531.78L598.055 531.19L598.055 506.722L622.079 506.591L622.079 582.07L598.055 581.88L598.055 556.905L570.055 557.034L570.055 571.558L558.555 571.29L558.555 597.058L582.555 597.766L582.555 621.056L505.555 621.074L505.555 597.322L531.055 597.008L531.055 571.29L458.055 571.29L458.055 596.951L480.055 597.277L480.055 621.39L142.055 620.982L142.055 595.709L162.555 595.621L162.555 570.883L91.0547 570.888L91.0547 595.12L117.055 595.729L117.055 620.919L39.0547 621.123L39.0547 594.656L64.5547 594.462L64.5547 570.077L50.5547 569.923L50.5547 557.722L25.5547 557.397L25.5547 583.066L0 582.698Z"
+                fill="none"
+                stroke={borderColor}
+                strokeWidth="10"
+                transform="translate(4.945 4.942)"
+            />
+        </G>
+    );
+};
+
+
+export function SettingsPage() {
+    const music = useStore((state) => state.music);
+
+    const effect = useStore((state) => state.effect);
+
+    function musicChange(e){
+        useStore.getState().setMusic(e);
+        db.setMusic(e / 100);
+    }
+
+    function effectChange(e){
+        useStore.getState().setEffect(e);
+        db.setEffect(e / 100);
+    }
+
+    useEffect(() => {
+        useStore.getState().setPause(true)
+    }, []);
+
+
+
+    return<G>
+        <Rect opacity={0.9} fill={"black"} width={"100%"} height={"100%"} />
+        <G  transform={`translate(${0} ${200})`}>
+            <G transform={"scale(1.7) translate(0 0)"}>
+                <SettingsBackgroundGroup />
+                <G transform={`translate(160 70)`}>
+                    <Text x={5} y={60} fill={"url(#gradient_title)"} fontSize={60}>{"Настройки"}</Text>
+                </G>
+            </G>
+                <SettingsMusicSlider y={350} x={150} fillColor={"yellow"}   thumbColor={"red"} value={music} width={800} onChange={musicChange} trackHeight={40} thumbOuterR={50} thumbInnerR={30}  />
+                <SettingsMusicSlider type={"effect"} y={600} x={150} fillColor={"yellow"}   thumbColor={"red"} value={effect} width={800} onChange={effectChange} trackHeight={40} thumbOuterR={50} thumbInnerR={30}  />
+            </G>
+        <G onPressIn={()=>{
+            useStore.getState().setSettingsOpen(false)
+            useStore.getState().setPause(false)
+        }} transform={"translate(350 1050)"}>
+            <Btn fillColor={"#AD020F"} tx={50} text={"Закрыть"}/>
+        </G>
+    </G>
+}
+
+export function SettingsMusicSlider({
+                                        x = 0,
+                                        y = 0,
+                                        min = 0,
+                                        max = 100,
+                                        step = 1,
+                                        value,
+                                        defaultValue = min,
+                                        onChange,
+                                        width = 320,
+                                        disabled = false,
+                                        label = "Value",
+                                        showIcon = true,
+                                        trackColor = "#d9d9d9",
+                                        fillColor = "#2f8fe0",
+                                        thumbColor = "#2f8fe0",
+                                        iconColor = "#ffffff",
+                                        type = "music",
+                                        trackHeight = 20,
+                                        thumbOuterR = 18,
+                                        thumbInnerR = 16
+                                    }) {
+    const isControlled = value !== undefined;
+    const [internalValue, setInternalValue] = useState(defaultValue);
+    const currentValue = isControlled ? value : internalValue;
+
+    const draggingRef = useRef(false);
+    const rectRef = useRef(null);
+    const uid = useRef(Math.random().toString(10).substring(2, 9)).current;
+
+    const iconSpace = showIcon ? 45 : 0;
+
+
+
+    const trackStart = iconSpace + thumbOuterR;
+    const trackEnd = width - thumbOuterR;
+    const trackY = thumbOuterR;
+    const height = thumbOuterR * 2;
+
+    const catcherX = trackStart - thumbOuterR;
+    const catcherWidth = trackEnd - trackStart + thumbOuterR * 2;
+
+    const clamp = useCallback((v) => Math.min(max, Math.max(min, v)), [min, max]);
+
+    const snap = useCallback(
+        (v) => {
+            const steps = Math.round((v - min) / step);
+            return clamp(min + steps * step);
+        },
+        [min, step, clamp]
+    );
+
+    const valueToX = useCallback(
+        (v) => trackStart + ((v - min) / (max - min)) * (trackEnd - trackStart),
+        [min, max, trackStart, trackEnd]
+    );
+
+    // Конвертация экранных координат (pageX, pageY) в локальные координаты SVG через матрицу
+    const screenToSvgX = useCallback((pageX, pageY) => {
+        if (!rectRef.current) return trackStart;
+        try {
+            // Получаем матрицу трансформации элемента
+            const ctm = rectRef.current.getScreenCTM();
+            const svgElement = rectRef.current.ownerSVGElement;
+            if (!ctm || !svgElement) return trackStart;
+
+            const point = svgElement.createSVGPoint();
+            point.x = pageX + x / 2;
+            point.y = pageY + y / 2;
+
+            // Конвертируем экранную точку в локальную систему координат SVG
+            const locPoint = point.matrixTransform(ctm.inverse());
+
+            // Вычисляем значение относительно начала трека
+            const trackLocalX = locPoint.x - trackStart;
+            const trackLength = trackEnd - trackStart;
+            const ratio = trackLocalX / trackLength;
+
+            return snap(min + ratio * (max - min));
+        } catch (e) {
+            return currentValue;
+        }
+    }, [trackStart, x, y, trackEnd, snap, min, max, currentValue]);
+
+
+    const xToValue = useCallback(
+        (x) => {
+            // Абсолютная координата касания внутри слайдера = x (от Rect) + catcherX
+            const absoluteX = x + catcherX;
+            // Смещение относительно начала самого трека
+            const trackLocalX = absoluteX - trackStart;
+            const trackLength = trackEnd - trackStart;
+
+            // Вычисляем процент заполнения (от 0 до 1)
+            const ratio = trackLocalX / trackLength;
+
+            return snap(min + ratio * (max - min));
+        },
+        [min, max, catcherX, trackStart, trackEnd, snap]
+    );
+
+
+
+    const commit = useCallback(
+        (next) => {
+            if (!isControlled) setInternalValue(next);
+            onChange?.(next);
+
+        },
+        [isControlled, onChange]
+    );
+
+    const handleResponderStart = (e) => {
+        if (disabled) return;
+        draggingRef.current = true;
+        const { pageX, pageY } = e.nativeEvent;
+        commit(screenToSvgX(pageX, pageY));
+    };
+
+    const handleResponderMove = (e) => {
+        if (!draggingRef.current || disabled) return;
+        const { pageX, pageY } = e.nativeEvent;
+        commit(screenToSvgX(pageX, pageY));
+    };
+
+    const handleResponderEnd = () => {
+        draggingRef.current = false;
+    };
+
+    const thumbX = valueToX(currentValue);
+    const gradId = `settings-slider-thumb-${uid}`;
+
+
+    return (
+        <G transform={`scale(1) translate(${x} ${y})`} style={{ opacity: disabled ? 0.5 : 1 }}>
+            <Defs>
+                <RadialGradient id={gradId} cx="35%" cy="30%" r="75%">
+                    <Stop offset="0%" stopColor="#ffffff" stopOpacity="0.85" />
+                    <Stop offset="35%" stopColor={thumbColor} stopOpacity="1" />
+                    <Stop offset="100%" stopColor={thumbColor} stopOpacity="1" />
+                </RadialGradient>
+            </Defs>
+
+            {showIcon && (
+                <G transform={`translate(0, ${trackY - 16})`} pointerEvents="none">
+                    {type === "music" ? (
+                            <G transform={'translate(-50 -10) scale(2)'}>
+                                <Path
+                                    d="M6 24 L6 6 L24 2 L24 20 M6 24a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M24 20a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"
+                                    fill="none"
+                                    stroke={iconColor}
+                                    strokeWidth="2.4"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                />
+                            </G>
+
+                    ) : (
+                        <G transform="translate(-60 -20) scale(5)">
+                            <G transform="matrix(1 0 0 1 4.3 0) ">
+                                <Path d="M11.3396 1.17313C11.3396 1.17313 11.3396 15.054 11.3396 15.054C11.3396 15.3796 11.2254 15.6568 10.9976 15.8848C10.7695 16.1126 10.4924 16.2271 10.1665 16.2271C10.1665 16.2271 1.17313 16.2271 1.17313 16.2271C0.847201 16.2271 0.570035 16.1126 0.341957 15.8848C0.113874 15.6568 0 15.3796 0 15.054C0 15.054 0 1.17313 0 1.17313C0 0.847531 0.113879 0.570365 0.341957 0.341957C0.57004 0.114204 0.846876 0 1.17313 0C1.17313 0 10.1665 0 10.1665 0C10.492 0 10.7692 0.114204 10.9976 0.341957C11.2254 0.570365 11.3396 0.847531 11.3396 1.17313C11.3396 1.17313 11.3396 1.17313 11.3396 1.17313ZM10.941 0.399941Q10.6278 0.086727 10.1668 0.086727L1.17346 0.086727Q0.712086 0.086727 0.399407 0.399406Q0.0867282 0.712085 0.0867282 1.17345L0.0867282 15.0543Q0.0867282 15.5157 0.399405 15.8284Q0.712074 16.1411 1.17346 16.1411L10.1668 16.1411Q10.6278 16.1411 10.9405 15.8284Q11.2532 15.5148 11.2532 15.0543L11.2532 1.17345Q11.2532 0.713031 10.941 0.399941ZM1.17346 1.08673L10.1668 1.08673Q10.2136 1.08673 10.2329 1.10598Q10.2532 1.12636 10.2532 1.17345L10.2532 15.0543Q10.2532 15.1014 10.2334 15.1213Q10.2136 15.1411 10.1668 15.1411L1.17346 15.1411Q1.1263 15.1411 1.10652 15.1213Q1.08673 15.1015 1.08673 15.0543L1.08673 1.17345Q1.08673 1.1263 1.10651 1.10651Q1.1263 1.08673 1.17346 1.08673Z" fill="#F1EEE9" transform="scale(1 1)" />
+                                <Path d="M2.89339 0C3.15387 0.104387 3.40813 0.319708 3.65584 0.645302C3.90323 0.971226 4.02725 1.22548 4.02725 1.40775C4.02725 1.48596 4.00434 1.55435 3.95885 1.61293C3.91304 1.6715 3.86134 1.72713 3.80244 1.77916C3.74387 1.83152 3.68169 1.94867 3.61657 2.13093C3.55112 2.31353 3.50565 2.54815 3.47979 2.83481C3.6493 2.78311 3.87084 2.7013 4.14473 2.59037C4.4183 2.47977 4.64637 2.39207 4.82897 2.32629C5.01124 2.26117 5.14836 2.22845 5.23932 2.22845C5.34338 2.22845 5.48703 2.34593 5.66963 2.58022C5.7089 2.63258 5.79333 2.72388 5.92357 2.85412C6.05381 2.98436 6.14183 3.07893 6.18765 3.1375C6.23313 3.19608 6.28189 3.27429 6.33425 3.37213C6.38627 3.46997 6.41246 3.55767 6.41246 3.63621C6.41246 3.75336 6.3601 3.81193 6.25571 3.81193C6.008 3.81193 5.82573 3.85774 5.70858 3.94871C5.61729 4.09237 5.49653 4.26154 5.34699 4.45723C5.19711 4.65292 5.07637 4.80934 4.98539 4.92649C4.89377 5.04396 4.84828 5.12904 4.84828 5.18074C4.84828 5.41537 4.75698 5.53285 4.57471 5.53285C4.50926 5.53285 4.37575 5.51321 4.17385 5.47427C3.97162 5.435 3.71442 5.40915 3.40159 5.39606C3.40159 5.51321 3.39472 5.79038 3.38195 6.22691C3.36886 6.66376 3.36232 6.9082 3.36232 6.95991C3.36232 7.05121 3.37508 7.29892 3.40159 7.70306C3.42776 8.10718 3.44085 8.38076 3.44085 8.52408C3.44085 8.8631 3.39504 9.20179 3.30407 9.54079C3.21245 9.87981 3.11493 10.1013 3.01087 10.2054C2.85446 10.0752 2.77624 9.57319 2.77624 8.70013C2.77624 8.60916 2.78278 8.41347 2.79588 8.11373C2.80897 7.81399 2.81551 7.5401 2.81551 7.29238C2.81551 7.14905 2.80897 6.85258 2.79588 6.40296C2.78278 5.95334 2.77624 5.62448 2.77624 5.4157C2.67186 5.4157 2.49614 5.45824 2.24841 5.54267C2.0007 5.62775 1.79847 5.66996 1.64238 5.66996C1.538 5.66996 1.48564 5.57212 1.48564 5.37676C1.48564 5.25961 1.23793 4.98572 0.742819 4.55574C0.247387 4.12576 0 3.79983 0 3.57829C0 3.2527 0.0517042 3.03083 0.156416 2.91336C0.260474 2.97881 0.387769 3.07665 0.53764 3.20656C0.68751 3.33712 0.817751 3.44118 0.92868 3.51939C1.03961 3.5976 1.13386 3.63686 1.21239 3.63686C1.29092 3.63686 1.55762 3.55211 2.01411 3.38261C2.47028 3.2131 2.72421 3.1025 2.77656 3.05014C2.77656 3.05014 2.77656 2.75694 2.77656 2.75694C2.77656 2.60085 2.77329 2.48664 2.76707 2.41465C2.7602 2.34331 2.75039 2.2386 2.73763 2.10182C2.72453 1.96504 2.7049 1.86065 2.67906 1.78899C2.65255 1.71733 2.62342 1.63912 2.59103 1.55436C2.5583 1.46961 2.50955 1.40449 2.44443 1.35868C2.37898 1.31319 2.30764 1.29028 2.22943 1.29028C2.22943 1.26444 2.21602 1.21535 2.19016 1.14369C2.16431 1.07202 2.15123 1.01639 2.15123 0.977453C2.15057 0.677708 2.39796 0.351784 2.89339 1.00136e-05C2.89339 1.00136e-05 2.89339 0 2.89339 0ZM1.4467 3.92941C1.73303 4.33354 1.96798 4.72458 2.15058 5.10254C2.35902 5.07636 2.56747 5.03741 2.77624 4.98539C2.77624 4.98539 2.77624 3.51906 2.77624 3.51906C2.65909 3.558 2.51249 3.62017 2.33644 3.7046C2.16039 3.78968 2.01052 3.85447 1.88683 3.90029C1.76281 3.9461 1.66857 3.96868 1.60345 3.96868C1.55076 3.96901 1.49873 3.95591 1.4467 3.92941C1.4467 3.92941 1.4467 3.92941 1.4467 3.92941ZM3.4798 3.28443C3.42777 3.9101 3.40159 4.45723 3.40159 4.92649C3.45362 4.92649 3.54491 4.93009 3.67515 4.9363C3.8054 4.94317 3.92254 4.94612 4.02725 4.94612C4.06619 4.89409 4.1444 4.78676 4.26188 4.62347C4.37903 4.46051 4.47033 4.33027 4.53545 4.23243C4.60057 4.13491 4.6755 4.01744 4.76026 3.88065C4.84468 3.74387 4.90686 3.61985 4.94612 3.50925C4.98539 3.39864 5.00469 3.30407 5.00469 3.22553C5.00469 3.06912 4.90031 2.99123 4.69186 2.99123C4.4052 2.99123 4.00108 3.08908 3.47979 3.28443C3.47979 3.28443 3.4798 3.28443 3.4798 3.28443Z" fill="#870000" transform="matrix(1 0 0 1 2.464 3.422)" />
+                            </G>
+                            <G transform="matrix(1 0 0 1 15.659 2.11)">
+                                <Path d="M0.468018 0L0.667882 0C0.926361 0 1.24369 0.179819 1.36427 0.408446C1.78432 1.20483 2.63691 3.05101 2.63691 4.91606C2.63691 6.78713 1.77881 8.67719 1.36022 9.48786C1.24163 9.71753 0.926361 9.89855 0.667882 9.89855L0.468018 9.89855C0.209539 9.89855 0.111961 9.72131 0.238122 9.49571C0.68901 8.68944 1.62271 6.79319 1.62271 4.91606C1.62271 3.04467 0.694713 1.19227 0.242273 0.400355C0.11405 0.175922 0.209539 0 0.468018 0Z" fill="#F1EEE9" fillRule="evenodd" transform="matrix(1 0 0 1 0 1.055)" />
+                                <Path d="M0.555176 0L0.755478 0C1.06209 0 1.4332 0.216394 1.57012 0.490737C2.05334 1.4589 3.04259 3.71989 3.04259 6.00404C3.04259 8.29566 2.04686 10.6106 1.5654 11.596C1.43079 11.8715 1.06209 12.0892 0.755478 12.0892L0.555176 12.0892C0.248561 12.0892 0.127433 11.8757 0.270826 11.6047C0.789563 10.6242 1.87236 8.3024 1.87236 6.00404C1.87236 3.71284 0.796291 1.44495 0.275684 0.481809C0.129886 0.212076 0.248561 0 0.555176 0Z" fill="#F1EEE9" fillRule="evenodd" transform="matrix(1 0 0 1 1.298 0)" />
+                            </G>
+                            <G transform="matrix(-1 0 0 1 4.341 2.028)">
+                                <Path d="M0.468018 0L0.667882 0C0.926361 0 1.24369 0.179819 1.36427 0.408446C1.78432 1.20483 2.63691 3.05101 2.63691 4.91606C2.63691 6.78713 1.77881 8.67719 1.36022 9.48786C1.24163 9.71753 0.926361 9.89855 0.667882 9.89855L0.468018 9.89855C0.209539 9.89855 0.111961 9.72131 0.238122 9.49571C0.68901 8.68944 1.62271 6.79319 1.62271 4.91606C1.62271 3.04467 0.694713 1.19227 0.242273 0.400355C0.11405 0.175922 0.209539 0 0.468018 0Z" fill="#F1EEE9" fillRule="evenodd" transform="matrix(1 0 0 1 0 1.055)" />
+                                <Path d="M0.555176 0L0.755478 0C1.06209 0 1.4332 0.216394 1.57012 0.490737C2.05334 1.4589 3.04259 3.71989 3.04259 6.00404C3.04259 8.29566 2.04686 10.6106 1.5654 11.596C1.43079 11.8715 1.06209 12.0892 0.755478 12.0892L0.555176 12.0892C0.248561 12.0892 0.127433 11.8757 0.270826 11.6047C0.789563 10.6242 1.87236 8.3024 1.87236 6.00404C1.87236 3.71284 0.796291 1.44495 0.275684 0.481809C0.129886 0.212076 0.248561 0 0.555176 0Z" fill="#F1EEE9" fillRule="evenodd" transform="matrix(1 0 0 1 1.298 0)" />
+                            </G>
+                        </G>
+                    )}
+                </G>
+            )}
+
+            <Rect
+                ref={rectRef}
+                x={catcherX}
+                y={0}
+                width={catcherWidth}
+                height={height}
+                fill="transparent"
+                pointerEvents="auto"
+                onStartShouldSetResponder={() => !disabled}
+                onMoveShouldSetResponder={() => !disabled}
+                onResponderGrant={handleResponderStart}
+                onResponderMove={handleResponderMove}
+                onResponderRelease={handleResponderEnd}
+                onResponderTerminate={handleResponderEnd}
+            />
+
+            <Line
+                x1={trackStart}
+                y1={trackY}
+                x2={trackEnd}
+                y2={trackY}
+                stroke={trackColor}
+                strokeWidth={trackHeight}
+                strokeLinecap="round"
+                pointerEvents="none"
+            />
+            <Line
+                x1={trackStart}
+                y1={trackY}
+                x2={thumbX}
+                y2={trackY}
+                stroke={fillColor}
+                strokeWidth={trackHeight}
+                strokeLinecap="round"
+                pointerEvents="none"
+            />
+
+            <Circle
+                cx={thumbX}
+                cy={trackY}
+                r={thumbOuterR}
+                fill={fillColor}
+                pointerEvents="none"
+            />
+            <Circle
+                cx={thumbX}
+                cy={trackY}
+                r={thumbInnerR}
+                fill={`url(#${gradId})`}
+                pointerEvents="none"
+            />
+        </G>
+    );
+}

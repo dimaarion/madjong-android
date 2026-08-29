@@ -1,5 +1,6 @@
-import {useEffect, useMemo, useState} from "react";
+import {useEffect, useMemo} from "react";
 import {useAudioPlayer} from "expo-audio";
+import {useStore} from "@/scripts/store";
 const bgMusicSource = require('../assets/audio/fon.mp3');
 
 
@@ -47,30 +48,40 @@ export function percent(n,n2){
 export const useGameAudio = () => {
     // Хук useAudioPlayer автоматически управляет жизненным циклом плеера
     const player = useAudioPlayer(bgMusicSource);
+    const music = useStore((state)=>state.music)
+    
 
     useEffect(() => {
         if (player) {
             player.loop = true;
-            player.volume = 0; // начальная громкость
+            player.volume = music / 100; // начальная громкость
         }
-    }, [player]);
+    }, [player,music]);
 
     return { bgMusic: player };
 };
 
-export const useGameEffectAudio = (name = "", volume = 0.5) => {
+export const useGameEffectAudio = (name = "") => {
     // Автоматическая остановка всех звуков при размонтировании
-
-
+    const effect = useAudioPlayer(name)
+    const effects = useStore((state)=>state.effect)
     return useMemo(() => {
-        return new Howl({
-            src: [name],
-            html5: false, // Используем Web Audio API (скрывает из трея)
-            loop: false,
-            volume: volume // начальная громкость из состояния,
-        })
-    }, [name, volume]);
+        
+        if(effect){
+            effect.loop = false
+            effect.volume = effects / 100
+        }
+            return effect
+        
+         
+        
+    }, [effect, effects]);
 };
+
+export function gameEffectPlay(player){
+    player.seekTo(0)
+    player.play()
+}
 
 
 export function getRandomInt(min, max) {

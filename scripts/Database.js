@@ -4,7 +4,7 @@ export default class Database {
     data = { score: 0, level: 1, music: 0.5, effect: 0.8, };
 
     constructor() {
-        this.name = 'tet-ball-sea';
+        this.name = 'madjong';
         // Метод init асинхронный, его стоит вызывать с await при старте приложения
     }
 
